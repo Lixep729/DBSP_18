@@ -75,6 +75,18 @@ class BPlusTree {
   void RemoveFromFile(const std::string &file_name, Transaction *transaction = nullptr);
 
  private:
+  // 返回包含key的叶子页面
+  auto FindLeaf(const KeyType &key) -> Page *;
+  // 插入导致分裂后，将一个KV对向上移动
+  void InsertIntoParent(page_id_t left_child_id, const KeyType &key, page_id_t right_child_id);
+  // 统一处理页面的redistribute和merge
+  void RedistributeOrMerge(BPlusTreePage *node, Transaction *transaction);
+  // 统一处理redistribute
+  void Redistribute(BPlusTreePage *node, BPlusTreePage *sibling, InternalPage *parent, int index, int sibling_index);
+  // 统一处理merge
+  void Merge(BPlusTreePage *left_node, BPlusTreePage *right_node, InternalPage *parent, int left_index,
+             Transaction *transaction);
+
   void UpdateRootPageId(int insert_record = 0);
 
   /* Debug Routines for FREE!! */
