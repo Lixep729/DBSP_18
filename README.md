@@ -1,8 +1,8 @@
 # DBSP_18：Project 1 & Project 2
 
-## 两次作业概览
+## 两次作业总结
 
-本仓库包含两次数据库系统课程作业。Project 1 实现数据库缓冲池的基础组件，包括可扩展哈希表、LRU-K 页面替换器和缓冲池管理器。Project 2 在此基础上实现 B+ 树索引，并进一步加入并发页面保护和索引迭代器。
+Project 1 实现数据库缓冲池的基础组件，包括可扩展哈希表、LRU-K 页面替换器和缓冲池管理器。Project 2 在此基础上实现 B+ 树索引，并进一步加入并发页面保护和索引迭代器。
 
 - **Project 1：** 管理内存中的数据库页面，负责页面查找、缓存、淘汰和刷盘。
 - **Project 2：** 管理有序索引页面，支持 B+ 树查找、插入、删除、并发访问和范围遍历。
@@ -315,6 +315,7 @@ make b_plus_tree_concurrent_test
 ./test/b_plus_tree_delete_test
 ./test/b_plus_tree_concurrent_test
 ```
+脚本还会执行 Lint 检查 `make check-lint` 和 P2 静态检查 `make check-clang-tidy-p2`。
 
 测试截图保存在 `Project2/screenshots/`：
 
