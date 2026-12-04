@@ -142,14 +142,19 @@ if (page_table_->Find(page_id, frame_id)) {
 - Buffer Pool Manager Instance：13/13 项测试通过。
 - 格式检查和代码修改差异检查通过。
 
-测试入口脚本为 `Project1/p1_test.sh`，主要执行：
+测试入口脚本为 `Project1/p1_test.sh`。构建并运行测试的命令为：
 
-- 格式化检查：`make format`
-- Lint 检查：`make check-lint`
-- P1 静态检查：`make check-clang-tidy-p1`
-- 可扩展哈希表测试：`extendible_hash_table_test`
-- LRU-K 替换器测试：`lru_k_replacer_test`
-- 缓冲池管理器测试：`buffer_pool_manager_instance_test`
+```bash
+make format
+make extendible_hash_table_test
+make lru_k_replacer_test
+make buffer_pool_manager_instance_test
+./test/extendible_hash_table_test
+./test/lru_k_replacer_test
+./test/buffer_pool_manager_instance_test
+```
+
+脚本还会执行 Lint 检查 `make check-lint` 和 P1 静态检查 `make check-clang-tidy-p1`。
 
 三组测试截图保存在 `Project1/screenshots/`：
 
@@ -201,7 +206,7 @@ Project 2 的目标是实现支持查找、插入、删除和范围扫描的 B+ 
 
 ### 重要代码展示
 
-#### 1. Checkpoint 1（郑杰）：内部页插入分隔键
+#### B+ 树内部页：插入分隔键
 
 内部页先找到左侧子页的位置，再向后移动后续项目，为分裂产生的新键和新子页指针腾出位置。
 
@@ -218,7 +223,7 @@ array_[i + 1].second = split_value;
 IncreaseSize(1);
 ```
 
-#### 2. Checkpoint 1（郑杰）：叶子页分裂并维护链表
+#### B+ 树叶子页：分裂并维护链表
 
 叶子页分裂时把后半部分键值对复制到新页，再调整两页大小和后继指针，保持叶子页链表顺序。
 
@@ -236,7 +241,7 @@ four_page->SetNextPageId(GetNextPageId());
 SetNextPageId(four_page->GetPageId());
 ```
 
-#### 3. Checkpoint 2（李先铃）：并发查找时安全释放祖先页
+#### 并发查找：确认子页安全后释放祖先页
 
 写操作根据当前子页是否可能继续分裂或下溢来判断安全性。子页安全后，祖先页不再影响这次结构调整，可以释放祖先页的 latch 和 pin。
 
@@ -263,23 +268,7 @@ if (child_is_safe) {
 }
 ```
 
-#### 4. Checkpoint 2（李先铃）：并发删除时提前锁住兄弟页
-
-删除可能导致叶子页或内部页下溢。代码先锁住兄弟页并记录需要处理的层级，之后再进行借位或合并，避免检查容量后页面又被其他线程修改。
-
-来源：[b_plus_tree.cpp](Project2/src/storage/index/b_plus_tree.cpp)
-
-```cpp
-sibling_page->WLatch();
-steps.push_back({node_index, child_index, sibling_index, sibling_page});
-
-auto *sibling = reinterpret_cast<BPlusTreePage *>(sibling_page->GetData());
-if (sibling->GetSize() > sibling->GetMinSize()) {
-  break;
-}
-```
-
-#### 5. Checkpoint 2（李先铃）：迭代器跨叶子页继续扫描
+#### 索引迭代器：跨叶子页继续扫描
 
 当前叶子页读完后，迭代器沿叶子页链表切换到下一页。如果下一页已经变空，则从上次读到的键之后重新定位。
 
@@ -306,12 +295,26 @@ if (next_leaf->GetSize() > 0) {
 
 ### 测试与验证
 
-Project 2 的测试入口为 [p2_test.sh](Project2/p2_test.sh)，保留老师提供的原脚本。已验证：
+Project 2 的测试入口为 [p2_test.sh](Project2/p2_test.sh)，保留老师提供的原脚本。已验证以下测试：
 
 - `b_plus_tree_insert_test` 插入测试通过。
 - `b_plus_tree_sequential_scale_test` 完成 10,000 个递增键的插入与顺序扫描。
 - `b_plus_tree_concurrent_test` 并发测试通过。
-- 删除测试的两个用例默认带有 `DISABLED_` 前缀，直接运行会显示 0 个测试。使用 `--gtest_also_run_disabled_tests` 显式运行后，两个用例均通过。
+- `b_plus_tree_delete_test` 测试通过。   有一个小tips：删除测试的两个用例默认带有 `DISABLED_` 前缀，直接运行会显示 0 个测试。使用 `--gtest_also_run_disabled_tests` 显式运行后，两个用例均通过。
+
+构建并运行测试的命令为：
+
+```bash
+make format
+make b_plus_tree_insert_test
+make b_plus_tree_sequential_scale_test
+make b_plus_tree_delete_test
+make b_plus_tree_concurrent_test
+./test/b_plus_tree_insert_test
+./test/b_plus_tree_sequential_scale_test
+./test/b_plus_tree_delete_test
+./test/b_plus_tree_concurrent_test
+```
 
 测试截图保存在 `Project2/screenshots/`：
 
@@ -319,10 +322,10 @@ Project 2 的测试入口为 [p2_test.sh](Project2/p2_test.sh)，保留老师提
   ![B+ 树插入测试](Project2/screenshots/b_plus_tree_insert_test.png)
 - `b_plus_tree_sequential_scale_test.png`
   ![B+ 树顺序规模测试](Project2/screenshots/b_plus_tree_sequential_scale_test.png)
-- `b_plus_tree_concurrent_test.png`
-  ![B+ 树并发测试](Project2/screenshots/b_plus_tree_concurrent_test.png)
 - `b_plus_tree_delete_test.png`
   ![B+ 树删除测试](Project2/screenshots/b_plus_tree_delete_test.png)
+- `b_plus_tree_concurrent_test.png`
+  ![B+ 树并发测试](Project2/screenshots/b_plus_tree_concurrent_test.png)
 
 ### 提交说明
 
