@@ -37,27 +37,10 @@ class BPlusTreeInternalPage : public BPlusTreePage {
  public:
   // must call initialize method after "create" a new node
   void Init(page_id_t page_id, page_id_t parent_id = INVALID_PAGE_ID, int max_size = INTERNAL_PAGE_SIZE);
-  //insert用于实现在内部节点中插入，不负责后续分裂逻辑
-  void insert(const ValueType& value, const KeyType& split_key, const ValueType& split_value);
-  //ValueIndex用于找到值是value的KV对序号
-  auto ValueIndex(const ValueType& value) -> int;
-  //DisplaceHalf用于将节点two_page的一半移动到新结点four_page
-  void DisplaceHalf(BPlusTreeInternalPage* four_page,BufferPoolManager *buffer_pool_manager);
-  //RemoveAt用于删除index处的KV对
-  void RemoveAt(int index);
-  //DisplaceHead用于将兄弟节点two_page的首个KV对移动到需要的节点four_page;参数parent为父页面指针，parent_index为指向右边节点的父节点中的KV对序号
-  void DisplaceHead(BPlusTreeInternalPage* four_page, BPlusTreeInternalPage* parent, int parent_index,
-      BufferPoolManager* bpm);
-  //DisplaceTail用于将兄弟节点two_page的最后一个KV对移动到需要的节点four_page;参数parent为父页面指针，parent_index为指向右边节点的父节点中的KV对序号
-  void DisplaceTail(BPlusTreeInternalPage* four_page, BPlusTreeInternalPage* parent, int parent_index,
-      BufferPoolManager* bpm);
-  //DisplaceAll用于将右节点four_page合并到左节点two_page
-  void DisplaceAll(BPlusTreeInternalPage* four_page, int parent_index,
-      BPlusTreeInternalPage* parent, BufferPoolManager* buffer_pool_manager);
+
   auto KeyAt(int index) const -> KeyType;
   void SetKeyAt(int index, const KeyType &key);
   auto ValueAt(int index) const -> ValueType;
-  void SetValueAt(int index, const ValueType& value);
 
  private:
   // Flexible array member for page data.

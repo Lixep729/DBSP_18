@@ -21,10 +21,6 @@ namespace bustub {
 #define LEAF_PAGE_HEADER_SIZE 28
 #define LEAF_PAGE_SIZE ((BUSTUB_PAGE_SIZE - LEAF_PAGE_HEADER_SIZE) / sizeof(MappingType))
 
-	
-	template <typename KeyType, typename ValueType, typename KeyComparator>
-	class BPlusTreeInternalPage;
-
 /**
  * Store indexed key and record id(record id = page id combined with slot id,
  * see include/common/rid.h for detailed implementation) together within leaf
@@ -50,25 +46,10 @@ class BPlusTreeLeafPage : public BPlusTreePage {
   // method to set default values
   void Init(page_id_t page_id, page_id_t parent_id = INVALID_PAGE_ID, int max_size = LEAF_PAGE_SIZE);
   // helper methods
-
-  //insert用于实现在叶子节点中插入，不负责后续分裂逻辑
-  void insert(const KeyType& key, const ValueType& value, const KeyComparator& comparator);
-  //DisplaceHalf用于将叶子节点two_page的一半移动到新结点four_page
-  void DisplaceHalf(BPlusTreeLeafPage* four_page);
-  //RemoveAt用于删除index处的KV对
-  void RemoveAt(int index);
-  //DisplaceHead用于将兄弟节点two_page的首个KV对移动到需要的节点four_page;参数parent为父页面指针，parent_index为指向右边节点的父节点中的KV对序号
-  void DisplaceHead(BPlusTreeLeafPage* four_page, BPlusTreeInternalPage<KeyType, page_id_t, KeyComparator>* parent, int parent_index, const KeyComparator& comparator);
-  //DisplaceTail用于将兄弟节点two_page的最后一个KV对移动到需要的节点four_page;参数parent为父页面指针，parent_index为指向右边节点的父节点中的KV对序号
-  void DisplaceTail(BPlusTreeLeafPage* four_page, BPlusTreeInternalPage<KeyType, page_id_t, KeyComparator>* parent, int parent_index, const KeyComparator& comparator);
-  //DisplaceAll用于将右节点four_page合并到左节点two_page
-  void DisplaceAll(BPlusTreeLeafPage* four_page);
   auto GetNextPageId() const -> page_id_t;
   void SetNextPageId(page_id_t next_page_id);
   auto KeyAt(int index) const -> KeyType;
-  auto ValueAt(int index) const->ValueType;
-  //BiSearch用于在叶子节点中二分查找
-  auto BiSearch(const KeyType& key, const KeyComparator& comparator) -> int;
+
  private:
   page_id_t next_page_id_;
   // Flexible array member for page data.
