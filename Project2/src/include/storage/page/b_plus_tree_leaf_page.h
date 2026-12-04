@@ -19,11 +19,11 @@ namespace bustub {
 
 #define B_PLUS_TREE_LEAF_PAGE_TYPE BPlusTreeLeafPage<KeyType, ValueType, KeyComparator>
 #define LEAF_PAGE_HEADER_SIZE 28
-#define LEAF_PAGE_SIZE ((BUSTUB_PAGE_SIZE - LEAF_PAGE_HEADER_SIZE) / sizeof(MappingType))
+// å¤šç•™ä¸€ä¸ªä½ç½®ï¼Œé¿å…æ’å…¥åé¡µé¢æš‚æ—¶æº¢å‡ºæ—¶å†™åˆ°é¡µé¢èŒƒå›´ä¹‹å¤–
+#define LEAF_PAGE_SIZE (((BUSTUB_PAGE_SIZE - LEAF_PAGE_HEADER_SIZE) / sizeof(MappingType)) - 1)
 
-	
-	template <typename KeyType, typename ValueType, typename KeyComparator>
-	class BPlusTreeInternalPage;
+template <typename KeyType, typename ValueType, typename KeyComparator>
+class BPlusTreeInternalPage;
 
 /**
  * Store indexed key and record id(record id = page id combined with slot id,
@@ -51,24 +51,29 @@ class BPlusTreeLeafPage : public BPlusTreePage {
   void Init(page_id_t page_id, page_id_t parent_id = INVALID_PAGE_ID, int max_size = LEAF_PAGE_SIZE);
   // helper methods
 
-  //insertÓÃÓÚÊµÏÖÔÚÒ¶×Ó½ÚµãÖĞ²åÈë£¬²»¸ºÔğºóĞø·ÖÁÑÂß¼­
-  void insert(const KeyType& key, const ValueType& value, const KeyComparator& comparator);
-  //DisplaceHalfÓÃÓÚ½«Ò¶×Ó½Úµãtwo_pageµÄÒ»°ëÒÆ¶¯µ½ĞÂ½áµãfour_page
-  void DisplaceHalf(BPlusTreeLeafPage* four_page);
-  //RemoveAtÓÃÓÚÉ¾³ıindex´¦µÄKV¶Ô
+  //insertç”¨äºå®ç°åœ¨å¶å­èŠ‚ç‚¹ä¸­æ’å…¥ï¼Œä¸è´Ÿè´£åç»­åˆ†è£‚é€»è¾‘
+  void insert(const KeyType &key, const ValueType &value, const KeyComparator &comparator);
+  //DisplaceHalfç”¨äºå°†å¶å­èŠ‚ç‚¹two_pageçš„ä¸€åŠç§»åŠ¨åˆ°æ–°ç»“ç‚¹four_page
+  void DisplaceHalf(BPlusTreeLeafPage *four_page);
+  //RemoveAtç”¨äºåˆ é™¤indexå¤„çš„KVå¯¹
   void RemoveAt(int index);
-  //DisplaceHeadÓÃÓÚ½«ĞÖµÜ½Úµãtwo_pageµÄÊ×¸öKV¶ÔÒÆ¶¯µ½ĞèÒªµÄ½Úµãfour_page;²ÎÊıparentÎª¸¸Ò³ÃæÖ¸Õë£¬parent_indexÎªÖ¸ÏòÓÒ±ß½ÚµãµÄ¸¸½ÚµãÖĞµÄKV¶ÔĞòºÅ
-  void DisplaceHead(BPlusTreeLeafPage* four_page, BPlusTreeInternalPage<KeyType, page_id_t, KeyComparator>* parent, int parent_index, const KeyComparator& comparator);
-  //DisplaceTailÓÃÓÚ½«ĞÖµÜ½Úµãtwo_pageµÄ×îºóÒ»¸öKV¶ÔÒÆ¶¯µ½ĞèÒªµÄ½Úµãfour_page;²ÎÊıparentÎª¸¸Ò³ÃæÖ¸Õë£¬parent_indexÎªÖ¸ÏòÓÒ±ß½ÚµãµÄ¸¸½ÚµãÖĞµÄKV¶ÔĞòºÅ
-  void DisplaceTail(BPlusTreeLeafPage* four_page, BPlusTreeInternalPage<KeyType, page_id_t, KeyComparator>* parent, int parent_index, const KeyComparator& comparator);
-  //DisplaceAllÓÃÓÚ½«ÓÒ½Úµãfour_pageºÏ²¢µ½×ó½Úµãtwo_page
-  void DisplaceAll(BPlusTreeLeafPage* four_page);
+  //DisplaceHeadç”¨äºå°†å…„å¼ŸèŠ‚ç‚¹two_pageçš„é¦–ä¸ªKVå¯¹ç§»åŠ¨åˆ°éœ€è¦çš„èŠ‚ç‚¹four_page;å‚æ•°parentä¸ºçˆ¶é¡µé¢æŒ‡é’ˆï¼Œparent_indexä¸ºæŒ‡å‘å³è¾¹èŠ‚ç‚¹çš„çˆ¶èŠ‚ç‚¹ä¸­çš„KVå¯¹åºå·
+  void DisplaceHead(BPlusTreeLeafPage *four_page, BPlusTreeInternalPage<KeyType, page_id_t, KeyComparator> *parent,
+                    int parent_index, const KeyComparator &comparator);
+  //DisplaceTailç”¨äºå°†å…„å¼ŸèŠ‚ç‚¹two_pageçš„æœ€åä¸€ä¸ªKVå¯¹ç§»åŠ¨åˆ°éœ€è¦çš„èŠ‚ç‚¹four_page;å‚æ•°parentä¸ºçˆ¶é¡µé¢æŒ‡é’ˆï¼Œparent_indexä¸ºæŒ‡å‘å³è¾¹èŠ‚ç‚¹çš„çˆ¶èŠ‚ç‚¹ä¸­çš„KVå¯¹åºå·
+  void DisplaceTail(BPlusTreeLeafPage *four_page, BPlusTreeInternalPage<KeyType, page_id_t, KeyComparator> *parent,
+                    int parent_index, const KeyComparator &comparator);
+  //DisplaceAllç”¨äºå°†å³èŠ‚ç‚¹four_pageåˆå¹¶åˆ°å·¦èŠ‚ç‚¹two_page
+  void DisplaceAll(BPlusTreeLeafPage *four_page);
   auto GetNextPageId() const -> page_id_t;
   void SetNextPageId(page_id_t next_page_id);
   auto KeyAt(int index) const -> KeyType;
-  auto ValueAt(int index) const->ValueType;
-  //BiSearchÓÃÓÚÔÚÒ¶×Ó½ÚµãÖĞ¶ş·Ö²éÕÒ
-  auto BiSearch(const KeyType& key, const KeyComparator& comparator) -> int;
+  auto ValueAt(int index) const -> ValueType;
+  // è¿­ä»£å™¨éœ€è¦æ•´å¯¹è¯»å–é”®å’Œå€¼ï¼Œæ‰€ä»¥è¿™é‡Œè¿”å›å½“å‰ä½ç½®çš„å®Œæ•´é”®å€¼å¯¹
+  auto GetItemAt(int index) const -> const MappingType &;
+  //BiSearchç”¨äºåœ¨å¶å­èŠ‚ç‚¹ä¸­äºŒåˆ†æŸ¥æ‰¾
+  auto BiSearch(const KeyType &key, const KeyComparator &comparator) -> int;
+
  private:
   page_id_t next_page_id_;
   // Flexible array member for page data.

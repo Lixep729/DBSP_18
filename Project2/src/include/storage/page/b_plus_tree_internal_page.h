@@ -10,6 +10,7 @@
 //===----------------------------------------------------------------------===//
 #pragma once
 
+#include <deque>
 #include <queue>
 
 #include "storage/page/b_plus_tree_page.h"
@@ -18,7 +19,8 @@ namespace bustub {
 
 #define B_PLUS_TREE_INTERNAL_PAGE_TYPE BPlusTreeInternalPage<KeyType, ValueType, KeyComparator>
 #define INTERNAL_PAGE_HEADER_SIZE 24
-#define INTERNAL_PAGE_SIZE ((BUSTUB_PAGE_SIZE - INTERNAL_PAGE_HEADER_SIZE) / (sizeof(MappingType)))
+// å¤šç•™ä¸€ä¸ªä½ç½®ï¼Œç”¨æ¥æ¥æ”¶é¡µé¢åˆ†è£‚æ—¶æ’å…¥çš„åˆ†éš”é”®
+#define INTERNAL_PAGE_SIZE (((BUSTUB_PAGE_SIZE - INTERNAL_PAGE_HEADER_SIZE) / sizeof(MappingType)) - 1)
 /**
  * Store n indexed keys and n+1 child pointers (page_id) within internal page.
  * Pointer PAGE_ID(i) points to a subtree in which all keys K satisfy:
@@ -37,27 +39,29 @@ class BPlusTreeInternalPage : public BPlusTreePage {
  public:
   // must call initialize method after "create" a new node
   void Init(page_id_t page_id, page_id_t parent_id = INVALID_PAGE_ID, int max_size = INTERNAL_PAGE_SIZE);
-  //insertÓÃÓÚÊµÏÖÔÚÄÚ²¿½ÚµãÖĞ²åÈë£¬²»¸ºÔğºóĞø·ÖÁÑÂß¼­
-  void insert(const ValueType& value, const KeyType& split_key, const ValueType& split_value);
-  //ValueIndexÓÃÓÚÕÒµ½ÖµÊÇvalueµÄKV¶ÔĞòºÅ
-  auto ValueIndex(const ValueType& value) -> int;
-  //DisplaceHalfÓÃÓÚ½«½Úµãtwo_pageµÄÒ»°ëÒÆ¶¯µ½ĞÂ½áµãfour_page
-  void DisplaceHalf(BPlusTreeInternalPage* four_page,BufferPoolManager *buffer_pool_manager);
-  //RemoveAtÓÃÓÚÉ¾³ıindex´¦µÄKV¶Ô
+  //insertç”¨äºå®ç°åœ¨å†…éƒ¨èŠ‚ç‚¹ä¸­æ’å…¥ï¼Œä¸è´Ÿè´£åç»­åˆ†è£‚é€»è¾‘
+  void insert(const ValueType &value, const KeyType &split_key, const ValueType &split_value);
+  //ValueIndexç”¨äºæ‰¾åˆ°å€¼æ˜¯valueçš„KVå¯¹åºå·
+  auto ValueIndex(const ValueType &value) -> int;
+  //DisplaceHalfç”¨äºå°†èŠ‚ç‚¹two_pageçš„ä¸€åŠç§»åŠ¨åˆ°æ–°ç»“ç‚¹four_page
+  // locked_pagesè®°å½•è°ƒç”¨æ–¹å·²æŒæœ‰å†™é”çš„é¡µé¢ï¼Œæ›´æ–°å­é¡µçˆ¶é¡µç¼–å·æ—¶ç”¨æ¥é¿å…é‡å¤åŠ é”
+  void DisplaceHalf(BPlusTreeInternalPage *four_page, BufferPoolManager *buffer_pool_manager,
+                    const std::deque<Page *> *locked_pages = nullptr);
+  //RemoveAtç”¨äºåˆ é™¤indexå¤„çš„KVå¯¹
   void RemoveAt(int index);
-  //DisplaceHeadÓÃÓÚ½«ĞÖµÜ½Úµãtwo_pageµÄÊ×¸öKV¶ÔÒÆ¶¯µ½ĞèÒªµÄ½Úµãfour_page;²ÎÊıparentÎª¸¸Ò³ÃæÖ¸Õë£¬parent_indexÎªÖ¸ÏòÓÒ±ß½ÚµãµÄ¸¸½ÚµãÖĞµÄKV¶ÔĞòºÅ
-  void DisplaceHead(BPlusTreeInternalPage* four_page, BPlusTreeInternalPage* parent, int parent_index,
-      BufferPoolManager* bpm);
-  //DisplaceTailÓÃÓÚ½«ĞÖµÜ½Úµãtwo_pageµÄ×îºóÒ»¸öKV¶ÔÒÆ¶¯µ½ĞèÒªµÄ½Úµãfour_page;²ÎÊıparentÎª¸¸Ò³ÃæÖ¸Õë£¬parent_indexÎªÖ¸ÏòÓÒ±ß½ÚµãµÄ¸¸½ÚµãÖĞµÄKV¶ÔĞòºÅ
-  void DisplaceTail(BPlusTreeInternalPage* four_page, BPlusTreeInternalPage* parent, int parent_index,
-      BufferPoolManager* bpm);
-  //DisplaceAllÓÃÓÚ½«ÓÒ½Úµãfour_pageºÏ²¢µ½×ó½Úµãtwo_page
-  void DisplaceAll(BPlusTreeInternalPage* four_page, int parent_index,
-      BPlusTreeInternalPage* parent, BufferPoolManager* buffer_pool_manager);
+  //DisplaceHeadç”¨äºå°†å…„å¼ŸèŠ‚ç‚¹two_pageçš„é¦–ä¸ªKVå¯¹ç§»åŠ¨åˆ°éœ€è¦çš„èŠ‚ç‚¹four_page;å‚æ•°parentä¸ºçˆ¶é¡µé¢æŒ‡é’ˆï¼Œparent_indexä¸ºæŒ‡å‘å³è¾¹èŠ‚ç‚¹çš„çˆ¶èŠ‚ç‚¹ä¸­çš„KVå¯¹åºå·
+  void DisplaceHead(BPlusTreeInternalPage *four_page, BPlusTreeInternalPage *parent, int parent_index,
+                    BufferPoolManager *bpm, const std::deque<Page *> *locked_pages = nullptr);
+  //DisplaceTailç”¨äºå°†å…„å¼ŸèŠ‚ç‚¹two_pageçš„æœ€åä¸€ä¸ªKVå¯¹ç§»åŠ¨åˆ°éœ€è¦çš„èŠ‚ç‚¹four_page;å‚æ•°parentä¸ºçˆ¶é¡µé¢æŒ‡é’ˆï¼Œparent_indexä¸ºæŒ‡å‘å³è¾¹èŠ‚ç‚¹çš„çˆ¶èŠ‚ç‚¹ä¸­çš„KVå¯¹åºå·
+  void DisplaceTail(BPlusTreeInternalPage *four_page, BPlusTreeInternalPage *parent, int parent_index,
+                    BufferPoolManager *bpm, const std::deque<Page *> *locked_pages = nullptr);
+  //DisplaceAllç”¨äºå°†å³èŠ‚ç‚¹four_pageåˆå¹¶åˆ°å·¦èŠ‚ç‚¹two_page
+  void DisplaceAll(BPlusTreeInternalPage *four_page, int parent_index, BPlusTreeInternalPage *parent,
+                   BufferPoolManager *buffer_pool_manager, const std::deque<Page *> *locked_pages = nullptr);
   auto KeyAt(int index) const -> KeyType;
   void SetKeyAt(int index, const KeyType &key);
   auto ValueAt(int index) const -> ValueType;
-  void SetValueAt(int index, const ValueType& value);
+  void SetValueAt(int index, const ValueType &value);
 
  private:
   // Flexible array member for page data.

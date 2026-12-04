@@ -13,6 +13,11 @@
  * For range scan of b+ tree
  */
 #pragma once
+
+#include <functional>
+#include <utility>
+
+#include "buffer/buffer_pool_manager.h"
 #include "storage/page/b_plus_tree_leaf_page.h"
 
 namespace bustub {
@@ -22,22 +27,35 @@ namespace bustub {
 INDEX_TEMPLATE_ARGUMENTS
 class IndexIterator {
  public:
+  using RestartFunction = std::function<std::pair<Page *, int>(const KeyType &, bool)>;
+
   // you may define your own constructor based on your member variables
   IndexIterator();
+  IndexIterator(Page *page, int index, BufferPoolManager *buffer_pool_manager, RestartFunction restart_function);
+  IndexIterator(const IndexIterator &other);
+  IndexIterator(IndexIterator &&other) noexcept;
+  auto operator=(const IndexIterator &other) -> IndexIterator &;
+  auto operator=(IndexIterator &&other) noexcept -> IndexIterator &;
   ~IndexIterator();  // NOLINT
 
-  auto IsEnd() -> bool;
+  auto IsEnd() const -> bool;
 
   auto operator*() -> const MappingType &;
 
   auto operator++() -> IndexIterator &;
 
-  auto operator==(const IndexIterator &itr) const -> bool { throw std::runtime_error("unimplemented"); }
+  auto operator==(const IndexIterator &itr) const -> bool;
 
-  auto operator!=(const IndexIterator &itr) const -> bool { throw std::runtime_error("unimplemented"); }
+  auto operator!=(const IndexIterator &itr) const -> bool;
 
  private:
-  // add your own private member variables here
+  void ReleasePage();
+
+  // 迭代器持有当前叶子页，结束或切换页面时会释放对应的锁和pin
+  Page *page_{nullptr};
+  int index_{0};
+  BufferPoolManager *buffer_pool_manager_{nullptr};
+  RestartFunction restart_function_{};
 };
 
 }  // namespace bustub

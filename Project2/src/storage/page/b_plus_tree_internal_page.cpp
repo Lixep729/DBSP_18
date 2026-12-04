@@ -9,6 +9,7 @@
 //
 //===----------------------------------------------------------------------===//
 
+#include <algorithm>
 #include <iostream>
 #include <sstream>
 
@@ -16,6 +17,26 @@
 #include "storage/page/b_plus_tree_internal_page.h"
 
 namespace bustub {
+namespace {
+
+auto IsAlreadyLatched(Page *page, const std::deque<Page *> *locked_pages) -> bool {
+  return locked_pages != nullptr && std::find(locked_pages->begin(), locked_pages->end(), page) != locked_pages->end();
+}
+
+void SetChildParent(Page *page, BPlusTreePage *child, page_id_t parent_id, const std::deque<Page *> *locked_pages) {
+  bool latch_here = !IsAlreadyLatched(page, locked_pages);
+  //å¦‚æœå½“å‰æ“ä½œå·²ç»é”ä½è¿™ä¸ªå­é¡µï¼Œå°±ä¸ç”¨å†é‡å¤åŠ é”
+  if (latch_here) {
+    page->WLatch();
+  }
+  child->SetParentPageId(parent_id);
+  if (latch_here) {
+    page->WUnlatch();
+  }
+}
+
+}  // namespace
+
 /*****************************************************************************
  * HELPER METHODS AND UTILITIES
  *****************************************************************************/
@@ -59,22 +80,23 @@ void B_PLUS_TREE_INTERNAL_PAGE_TYPE::insert(const ValueType &value, const KeyTyp
 
 INDEX_TEMPLATE_ARGUMENTS
 void B_PLUS_TREE_INTERNAL_PAGE_TYPE::DisplaceHalf(BPlusTreeInternalPage *four_page,
-                                                  BufferPoolManager *buffer_pool_manager) {
+                                                  BufferPoolManager *buffer_pool_manager,
+                                                  const std::deque<Page *> *locked_pages) {
   int mid = GetSize() / 2;
   int n = GetSize() - mid;
-  // ÒÆ¶¯Ò»°ëµÄKVµ½four_page
+  // ç§»åŠ¨ä¸€åŠçš„KVåˆ°four_page
   for (int i = 0; i < n; i++) {
     four_page->array_[i] = array_[mid + i];
   }
-  // ¸üĞÂtwo_pageºÍfour_pageµÄ´óĞ¡
+  // æ›´æ–°two_pageå’Œfour_pageçš„å¤§å°
   four_page->SetSize(n);
   SetSize(mid);
-  // ¸üĞÂfour_pageµÄ×Ó½ÚµãµÄ¸¸½Úµã
+  // æ›´æ–°four_pageçš„å­èŠ‚ç‚¹çš„çˆ¶èŠ‚ç‚¹
   for (int j = 0; j < n; j++) {
     page_id_t child_page_id = four_page->ValueAt(j);
     Page *child_page = buffer_pool_manager->FetchPage(child_page_id);
     auto *child = reinterpret_cast<BPlusTreePage *>(child_page->GetData());
-    child->SetParentPageId(four_page->GetPageId());
+    SetChildParent(child_page, child, four_page->GetPageId(), locked_pages);
     buffer_pool_manager->UnpinPage(child_page_id, true);
   }
 }
@@ -93,69 +115,72 @@ void B_PLUS_TREE_INTERNAL_PAGE_TYPE::RemoveAt(int index) {
 
 INDEX_TEMPLATE_ARGUMENTS
 void B_PLUS_TREE_INTERNAL_PAGE_TYPE::DisplaceHead(BPlusTreeInternalPage *four_page, BPlusTreeInternalPage *parent,
-                                                  int parent_index, BufferPoolManager *bpm) {
+                                                  int parent_index, BufferPoolManager *bpm,
+                                                  const std::deque<Page *> *locked_pages) {
   int size = four_page->GetSize();
-  // ¸¸½ÚµãµÄKeyÏÂ½µµ½four_pageµÄÄ©Î²£¬two_pageµÄµÚ1¸öKeyÉÏÉıµ½¸¸½Úµã,µÚ0¸öValueÒÆµ½four_pageµÄÄ©Î²
+  // çˆ¶èŠ‚ç‚¹çš„Keyä¸‹é™åˆ°four_pageçš„æœ«å°¾ï¼Œtwo_pageçš„ç¬¬1ä¸ªKeyä¸Šå‡åˆ°çˆ¶èŠ‚ç‚¹,ç¬¬0ä¸ªValueç§»åˆ°four_pageçš„æœ«å°¾
   four_page->array_[size].first = parent->KeyAt(parent_index);
   four_page->array_[size].second = array_[0].second;
   four_page->IncreaseSize(1);
   parent->SetKeyAt(parent_index, array_[1].first);
-  // two_pageÕûÌåÇ°ÒÆ
+  // two_pageæ•´ä½“å‰ç§»
   for (int i = 1; i < GetSize(); i++) {
     array_[i - 1] = array_[i];
   }
   IncreaseSize(-1);
   SetKeyAt(0, KeyType{});
-  // ¸üĞÂValue¶ÔÓ¦×Ó½ÚµãµÄ parent_page_id_Îªfour_page
+  // æ›´æ–°Valueå¯¹åº”å­èŠ‚ç‚¹çš„ parent_page_id_ä¸ºfour_page
   page_id_t child_page_id = four_page->array_[size].second;
   Page *child_page = bpm->FetchPage(child_page_id);
   auto *child = reinterpret_cast<BPlusTreePage *>(child_page->GetData());
-  child->SetParentPageId(four_page->GetPageId());
+  SetChildParent(child_page, child, four_page->GetPageId(), locked_pages);
   bpm->UnpinPage(child_page_id, true);
 }
 
 INDEX_TEMPLATE_ARGUMENTS
 void B_PLUS_TREE_INTERNAL_PAGE_TYPE::DisplaceTail(BPlusTreeInternalPage *four_page, BPlusTreeInternalPage *parent,
-                                                  int parent_index, BufferPoolManager *bpm) {
-  // four_pageÕûÌåºóÒÆ
+                                                  int parent_index, BufferPoolManager *bpm,
+                                                  const std::deque<Page *> *locked_pages) {
+  // four_pageæ•´ä½“åç§»
   for (int i = four_page->GetSize(); i > 0; i--) {
     four_page->array_[i] = four_page->array_[i - 1];
   }
-  // Êµ¼Ê½«¸¸½ÚµãµÄKeyÏÂÒÆ¸øfour_page£¬two_pageµÄ×îºóÒ»¸öKeyÉÏÉı,Value¸øfour_page
+  // å®é™…å°†çˆ¶èŠ‚ç‚¹çš„Keyä¸‹ç§»ç»™four_pageï¼Œtwo_pageçš„æœ€åä¸€ä¸ªKeyä¸Šå‡,Valueç»™four_page
   four_page->SetKeyAt(0, KeyType{});
   four_page->SetValueAt(0, array_[GetSize() - 1].second);
   four_page->IncreaseSize(1);
   parent->SetKeyAt(parent_index, array_[GetSize() - 1].first);
   IncreaseSize(-1);
-  // ¸üĞÂValue¶ÔÓ¦×Ó½ÚµãµÄ parent_page_id_Îªfour_page
+  // æ›´æ–°Valueå¯¹åº”å­èŠ‚ç‚¹çš„ parent_page_id_ä¸ºfour_page
   page_id_t child_page_id = four_page->ValueAt(0);
   Page *child_page = bpm->FetchPage(child_page_id);
   auto *child = reinterpret_cast<BPlusTreePage *>(child_page->GetData());
-  child->SetParentPageId(four_page->GetPageId());
+  SetChildParent(child_page, child, four_page->GetPageId(), locked_pages);
   bpm->UnpinPage(child_page_id, true);
 }
 
 INDEX_TEMPLATE_ARGUMENTS
 void B_PLUS_TREE_INTERNAL_PAGE_TYPE::DisplaceAll(BPlusTreeInternalPage *four_page, int parent_index,
                                                  BPlusTreeInternalPage *parent,
-                                                 BufferPoolManager *buffer_pool_manager) {
-  // ½ÓÊÜÆğµã
+                                                 BufferPoolManager *buffer_pool_manager,
+                                                 const std::deque<Page *> *locked_pages) {
+  // æ¥å—èµ·ç‚¹
   int start_index = four_page->GetSize();
-  // ÏÈ²å¸¸½ÚµãµÄ¶ÔÓ¦Key,ÓÒ½ÚµãµÄValue£¬×é³ÉĞÂKV¶Ô
+  // å…ˆæ’çˆ¶èŠ‚ç‚¹çš„å¯¹åº”Key,å³èŠ‚ç‚¹çš„Valueï¼Œç»„æˆæ–°KVå¯¹
   four_page->array_[start_index].first = parent->KeyAt(parent_index);
   four_page->array_[start_index].second = array_[0].second;
-  // ¿ªÊ¼ÒÆ¶¯
+  // å¼€å§‹ç§»åŠ¨
   for (int i = 1; i < GetSize(); i++) {
     four_page->array_[start_index + i] = array_[i];
   }
-  // ¸üĞÂ´óĞ¡
+  // æ›´æ–°å¤§å°
   four_page->IncreaseSize(GetSize());
-  // ¸üĞÂÒÆ¶¯µÄValue¶ÔÓ¦×Ó½ÚµãµÄ parent_page_id_Îªfour_pageµÄid
+  // æ›´æ–°ç§»åŠ¨çš„Valueå¯¹åº”å­èŠ‚ç‚¹çš„ parent_page_id_ä¸ºfour_pageçš„id
   for (int i = start_index; i < four_page->GetSize(); i++) {
     page_id_t child_page_id = four_page->ValueAt(i);
     Page *child_page = buffer_pool_manager->FetchPage(child_page_id);
     auto *child = reinterpret_cast<BPlusTreePage *>(child_page->GetData());
-    child->SetParentPageId(four_page->GetPageId());
+    SetChildParent(child_page, child, four_page->GetPageId(), locked_pages);
     buffer_pool_manager->UnpinPage(child_page_id, true);
   }
 }

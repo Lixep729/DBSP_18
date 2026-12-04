@@ -10,8 +10,10 @@
 //===----------------------------------------------------------------------===//
 #pragma once
 
+#include <mutex>
 #include <queue>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "concurrency/transaction.h"
@@ -75,17 +77,13 @@ class BPlusTree {
   void RemoveFromFile(const std::string &file_name, Transaction *transaction = nullptr);
 
  private:
-  // ∑µªÿ∞¸∫¨keyµƒ“∂◊”“≥√Ê
-  auto FindLeaf(const KeyType &key) -> Page *;
-  // ≤Â»Îµº÷¬∑÷¡—∫Û£¨Ω´“ª∏ˆKV∂‘œÚ…œ“∆∂Ø
-  void InsertIntoParent(page_id_t left_child_id, const KeyType &key, page_id_t right_child_id);
-  // Õ≥“ª¥¶¿Ì“≥√Êµƒredistribute∫Õmerge
-  void RedistributeOrMerge(BPlusTreePage *node, Transaction *transaction);
-  // Õ≥“ª¥¶¿Ìredistribute
-  void Redistribute(BPlusTreePage *node, BPlusTreePage *sibling, InternalPage *parent, int index, int sibling_index);
-  // Õ≥“ª¥¶¿Ìmerge
-  void Merge(BPlusTreePage *left_node, BPlusTreePage *right_node, InternalPage *parent, int left_index,
-             Transaction *transaction);
+  // Âêë‰∏ãÊü•ÊâæÊó∂ÂÖàÈîÅ‰ΩèÂΩìÂâçÈ°µÔºåÂÜçÈîÅÂ≠êÈ°µÔºåÈÅøÂÖçËÆøÈóÆËøáÁ®ã‰∏≠È°µÈù¢Ë¢´‰øÆÊîπ
+  auto FindLeaf(const KeyType &key, Transaction *transaction, bool write, bool for_insert) -> Page *;
+  void ReleasePageSet(Transaction *transaction, bool write, bool is_dirty);
+  auto GetIteratorPosition(const KeyType &key, bool exclusive) -> std::pair<Page *, int>;
+  // Áªü‰∏ÄÂ§ÑÁêÜredistribute
+  void Redistribute(BPlusTreePage *node, BPlusTreePage *sibling, InternalPage *parent, int index, int sibling_index,
+                    Transaction *transaction);
 
   void UpdateRootPageId(int insert_record = 0);
 
@@ -97,6 +95,7 @@ class BPlusTree {
   // member variable
   std::string index_name_;
   page_id_t root_page_id_;
+  mutable std::mutex root_latch_;
   BufferPoolManager *buffer_pool_manager_;
   KeyComparator comparator_;
   int leaf_max_size_;
