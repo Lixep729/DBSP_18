@@ -333,4 +333,39 @@ TEST(BPlusTreeConcurrentTest, MixTest) {
   remove("test.log");
 }
 
+TEST(BPlusTreeConcurrentTest, IteratorAndDeleteTest) {
+  auto key_schema = ParseCreateStatement("a bigint");
+  GenericComparator<8> comparator(key_schema.get());
+  auto *disk_manager = new DiskManager("test.db");
+  BufferPoolManager *bpm = new BufferPoolManagerInstance(50, disk_manager);
+  BPlusTree<GenericKey<8>, RID, GenericComparator<8>> tree("foo_pk", bpm, comparator);
+
+  page_id_t page_id;
+  auto header_page = bpm->NewPage(&page_id);
+  (void)header_page;
+
+  std::vector<int64_t> keys;
+  for (int64_t key = 1; key <= 600; key++) {
+    keys.push_back(key);
+  }
+  InsertHelper(&tree, keys);
+
+  // 一个线程扫描叶子页时，另一个线程尝试删除并合并页面。
+  std::thread scan_thread([&tree]() {
+    for (auto iterator = tree.Begin(); iterator != tree.End(); ++iterator) {
+      (void)(*iterator).second;
+    }
+  });
+  std::thread delete_thread([&tree, &keys]() { DeleteHelper(&tree, keys); });
+  scan_thread.join();
+  delete_thread.join();
+
+  EXPECT_TRUE(tree.IsEmpty());
+  bpm->UnpinPage(HEADER_PAGE_ID, true);
+  delete disk_manager;
+  delete bpm;
+  remove("test.db");
+  remove("test.log");
+}
+
 }  // namespace bustub

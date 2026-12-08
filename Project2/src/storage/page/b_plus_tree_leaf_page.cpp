@@ -72,14 +72,14 @@ INDEX_TEMPLATE_ARGUMENTS
 void B_PLUS_TREE_LEAF_PAGE_TYPE::DisplaceHalf(BPlusTreeLeafPage *four_page) {
   int mid = GetSize() / 2;
   int n = GetSize() - mid;
-  // ÒÆ¶¯Ò»°ëµÄKVµ½four_page
+  // ç§»åŠ¨ä¸€åŠçš„KVåˆ°four_page
   for (int i = 0; i < n; i++) {
     four_page->array_[i] = array_[mid + i];
   }
-  // ¸üĞÂtwo_pageºÍfour_pageµÄ´óĞ¡
+  // æ›´æ–°two_pageå’Œfour_pageçš„å¤§å°
   four_page->SetSize(n);
   SetSize(mid);
-  // ¸üĞÂÒ¶×Ó½ÚµãÁ´±í
+  // æ›´æ–°å¶å­èŠ‚ç‚¹é“¾è¡¨
   four_page->SetNextPageId(GetNextPageId());
   SetNextPageId(four_page->GetPageId());
 }
@@ -96,15 +96,15 @@ INDEX_TEMPLATE_ARGUMENTS
 void B_PLUS_TREE_LEAF_PAGE_TYPE::DisplaceHead(BPlusTreeLeafPage *four_page,
                                               BPlusTreeInternalPage<KeyType, page_id_t, KeyComparator> *parent,
                                               int parent_index, const KeyComparator &comparator) {
-  // °ÑĞÖµÜ½Úµãtwo_pageµÄµÚÒ»¸öÔªËØÅ²µ½four_pageµÄÄ©Î²
+  // æŠŠå…„å¼ŸèŠ‚ç‚¹two_pageçš„ç¬¬ä¸€ä¸ªå…ƒç´ æŒªåˆ°four_pageçš„æœ«å°¾
   four_page->array_[four_page->GetSize()] = array_[0];
   four_page->IncreaseSize(1);
-  // two_pageÕûÌåÇ°ÒÆ
+  // two_pageæ•´ä½“å‰ç§»
   for (int i = 1; i < GetSize(); i++) {
     array_[i - 1] = array_[i];
   }
   IncreaseSize(-1);
-  // ¸üĞÂÖ¸ÏòÓÒ±ß½ÚµãµÄ¸¸½ÚµãÖĞµÄKV¶ÔµÄÖµÎªÓÒ½ÚµãµÄµÚÒ»¸öKey
+  // æ›´æ–°æŒ‡å‘å³è¾¹èŠ‚ç‚¹çš„çˆ¶èŠ‚ç‚¹ä¸­çš„KVå¯¹çš„å€¼ä¸ºå³èŠ‚ç‚¹çš„ç¬¬ä¸€ä¸ªKey
   parent->SetKeyAt(parent_index, array_[0].first);
 }
 
@@ -112,27 +112,27 @@ INDEX_TEMPLATE_ARGUMENTS
 void B_PLUS_TREE_LEAF_PAGE_TYPE::DisplaceTail(BPlusTreeLeafPage *four_page,
                                               BPlusTreeInternalPage<KeyType, page_id_t, KeyComparator> *parent,
                                               int parent_index, const KeyComparator &comparator) {
-  // four_pageÕûÌåºóÒÆ
+  // four_pageæ•´ä½“åç§»
   for (int i = four_page->GetSize(); i > 0; i--) {
     four_page->array_[i] = four_page->array_[i - 1];
   }
-  // °ÑĞÖµÜ½Úµãtwo_pageµÄ×îºóÒ»¸öÔªËØÅ²µ½four_pageµÄ¿ªÍ·
+  // æŠŠå…„å¼ŸèŠ‚ç‚¹two_pageçš„æœ€åä¸€ä¸ªå…ƒç´ æŒªåˆ°four_pageçš„å¼€å¤´
   four_page->array_[0] = array_[GetSize() - 1];
   four_page->IncreaseSize(1);
   IncreaseSize(-1);
-  // ¸üĞÂÖ¸ÏòÓÒ±ß½ÚµãµÄ¸¸½ÚµãÖĞµÄKV¶ÔµÄÖµÎªÓÒ½ÚµãµÄµÚÒ»¸öKey
+  // æ›´æ–°æŒ‡å‘å³è¾¹èŠ‚ç‚¹çš„çˆ¶èŠ‚ç‚¹ä¸­çš„KVå¯¹çš„å€¼ä¸ºå³èŠ‚ç‚¹çš„ç¬¬ä¸€ä¸ªKey
   parent->SetKeyAt(parent_index, four_page->KeyAt(0));
 }
 
 INDEX_TEMPLATE_ARGUMENTS
 void B_PLUS_TREE_LEAF_PAGE_TYPE::DisplaceAll(BPlusTreeLeafPage *four_page) {
-  // ½ÓÊÜÆğµã
+  // æ¥å—èµ·ç‚¹
   int start_index = four_page->GetSize();
-  // ¿ªÊ¼ÒÆ¶¯
+  // å¼€å§‹ç§»åŠ¨
   for (int i = 0; i < GetSize(); i++) {
     four_page->array_[start_index + i] = array_[i];
   }
-  // ¸üĞÂ´óĞ¡ºÍÁ´±íÖ¸Õë
+  // æ›´æ–°å¤§å°å’Œé“¾è¡¨æŒ‡é’ˆ
   four_page->IncreaseSize(GetSize());
   four_page->SetNextPageId(GetNextPageId());
 }
@@ -159,6 +159,9 @@ auto B_PLUS_TREE_LEAF_PAGE_TYPE::KeyAt(int index) const -> KeyType {
 
 INDEX_TEMPLATE_ARGUMENTS
 auto B_PLUS_TREE_LEAF_PAGE_TYPE::ValueAt(int index) const -> ValueType { return array_[index].second; }
+
+INDEX_TEMPLATE_ARGUMENTS
+auto B_PLUS_TREE_LEAF_PAGE_TYPE::GetItemAt(int index) const -> const MappingType & { return array_[index]; }
 
 template class BPlusTreeLeafPage<GenericKey<4>, RID, GenericComparator<4>>;
 template class BPlusTreeLeafPage<GenericKey<8>, RID, GenericComparator<8>>;
