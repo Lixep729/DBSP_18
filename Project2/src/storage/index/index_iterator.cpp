@@ -41,7 +41,10 @@ INDEXITERATOR_TYPE::IndexIterator(const INDEXITERATOR_TYPE &other)
 // 移动时直接转交当前页，并清空旧对象，避免两个迭代器重复释放同一页
 INDEX_TEMPLATE_ARGUMENTS
 INDEXITERATOR_TYPE::IndexIterator(INDEXITERATOR_TYPE &&other) noexcept
-    : page_(other.page_), index_(other.index_), buffer_pool_manager_(other.buffer_pool_manager_) {
+    : page_(other.page_),
+      index_(other.index_),
+      buffer_pool_manager_(other.buffer_pool_manager_),
+      restart_function_(std::move(other.restart_function_)) {
   other.page_ = nullptr;
   other.index_ = 0;
   other.buffer_pool_manager_ = nullptr;
