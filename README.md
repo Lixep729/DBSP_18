@@ -1,6 +1,4 @@
-# DBSP_18：Project 1 & Project 2
-
-## 两次作业总结
+# Project 1 & Project 2
 
 Project 1 实现数据库缓冲池的基础组件，包括可扩展哈希表、LRU-K 页面替换器和缓冲池管理器。Project 2 在此基础上实现 B+ 树索引，并进一步加入并发页面保护和索引迭代器。
 
